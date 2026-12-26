@@ -1,0 +1,575 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <title>Flappy Bird — Neuro-Simulation</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&amp;family=JetBrains+Mono:wght@500;700&amp;display=swap">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { margin: 0; padding: 0; font-family: 'DM Sans', sans-serif; background: #e5e5e5; }
+    .slide-container {
+      width: 1280px;
+      height: 720px;
+      margin: 0 auto;
+      overflow: hidden;
+      box-sizing: border-box;
+      font-family: 'DM Sans', sans-serif;
+    }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+  </style>
+<style>.lms-source-label {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    background-color: #e0e0e0;
+    color: #333;
+    border-radius: 10px;
+    padding: 4px 4px;
+    font-family: sans-serif;
+    font-size: 10px;
+    pointer-events: none;
+    font-weight: 500;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2), 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+</style><style>.lms-source-label {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    background-color: #e0e0e0;
+    color: #333;
+    border-radius: 10px;
+    padding: 4px 4px;
+    font-family: sans-serif;
+    font-size: 10px;
+    pointer-events: none;
+    font-weight: 500;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2), 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+</style><style>/* The container that fills available space and centers the slide. */
+#slideshow-holder {
+    flex-grow: 1;
+    width: 100%;
+    padding: 0.25rem 1rem;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    min-height: 0;
+    overflow: hidden;
+}
+
+/* UI controls should not be text-selectable. */
+#nav-controls.select-none,
+#theme-toggle.select-none {
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+/* The slide canvas, scaled via CSS zoom to fit available space. */
+#slideshow-wrapper {
+    width: 1280px;
+    height: 720px;
+    position: relative;
+    flex-shrink: 0;
+    border-radius: 0.5rem;
+    box-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.25);
+    overflow: hidden;
+}
+
+/* Update slide container styles */
+.slide-container {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    position: absolute;
+    top: 0;
+    left: 0;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.5s ease-in-out;
+}
+
+/* Make the active slide visible */
+.slide-container.active {
+    opacity: 1;
+    pointer-events: auto;
+}
+</style><script src="https://cdn.tailwindcss.com/3.4.17"></script><script>tailwind.config = {
+  darkMode: 'class',
+  corePlugins: {
+    preflight: false,
+  },
+};
+</script></head>
+<body class="bg-white dark:bg-[#1f1f1f] flex flex-col h-screen transition-colors duration-300 gap-3">
+
+  <!-- Slide 1: Title (Dark Ground) -->
+  
+
+  <!-- Slide 2: Problem & State Vector (Split Layout) -->
+  
+
+  <!-- Slide 3: Symbolic AI vs Learned Models (Comparison Columns) -->
+  
+
+  <!-- Slide 4: Architecture & Format (SVG Diagram + Text) -->
+  
+
+  <!-- Slide 5: Learning Loop / Neuro-Evolution (Timeline / Process) -->
+  
+
+  <!-- Slide 6: Prototype & Evaluation (Card Grid) -->
+  
+
+  <!-- Slide 7: Limits & Path to Deep RL (Dark Closing Slide) -->
+  
+
+
+
+<div id="nav-controls" class="select-none flex-shrink-0 w-full flex items-center justify-between py-2 px-8">
+    <div class="inline-flex items-center h-9 bg-[#FAF9F9] dark:bg-gray-800 rounded-[48px] p-1 gap-3 overflow-hidden">
+        <button id="prev-slide" class="flex items-center justify-center h-8 w-8 text-black dark:text-gray-200 disabled:opacity-30 disabled:cursor-not-allowed border-none bg-transparent p-0 leading-[0] cursor-pointer transition-colors overflow-hidden">
+            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"></path></svg>
+        </button>
+        <span id="slide-counter" data-format="compact" class="font-normal text-black dark:text-gray-200 tabular-nums select-none" style="font-size:15px;line-height:20px;"></span>
+        <button id="next-slide" class="flex items-center justify-center h-8 w-8 text-black dark:text-gray-200 disabled:opacity-30 disabled:cursor-not-allowed border-none bg-transparent p-0 leading-[0] cursor-pointer transition-colors overflow-hidden">
+            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path></svg>
+        </button>
+    </div>
+    <button id="theme-toggle" class="select-none bg-white/50 dark:bg-gray-800/50 backdrop-blur-sm p-2 rounded-full shadow-md text-gray-700 dark:text-gray-300 hover:text-black dark:hover:text-white transition-all duration-300 z-20 border-none leading-[0] cursor-pointer">
+        <svg id="theme-toggle-dark-icon" class="w-5 h-5 hidden" fill="currentColor" viewBox="0 0 20 20"><path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z"></path></svg>
+        <svg id="theme-toggle-light-icon" class="w-5 h-5 hidden" fill="currentColor" viewBox="0 -960 960 960"><path d="M480-280q-83 0-141.5-58.5T280-480q0-83 58.5-141.5T480-680q83 0 141.5 58.5T680-480q0 83-58.5 141.5T480-280ZM200-440H40v-80h160v80Zm720 0H760v-80h160v80ZM440-760v-160h80v160h-80Zm0 720v-160h80v160h-80ZM256-650l-101-97 57-59 96 100-52 56Zm492 496-97-101 53-55 101 97-57 59Zm-98-550 97-101 59 57-100 96-56-52ZM154-212l101-97 55 53-97 101-59-57Z"></path></svg>
+    </button>
+</div>
+
+<div id="slideshow-holder"><div id="slideshow-wrapper"><div class="slide-container" id="slide1" style="width:1280px;height:720px;padding:64px 80px;box-sizing:border-box;overflow:hidden;
+           background:#111827;display:flex;flex-direction:column;justify-content:center;">
+    <p contenteditable="true" style="font-family:&#39;JetBrains Mono&#39;,monospace;font-size:15px;font-weight:700;color:#2563eb;
+             letter-spacing:0.08em;text-transform:uppercase;margin:0 0 20px 0;">
+      Symbolic AI &amp; Neuro-Evolution
+    </p>
+    <h1 contenteditable="true" style="font-size:56px;font-weight:700;color:#f9fafb;margin:0;line-height:1.12;max-width:920px;">
+      Flappy Bird: Interactive Neuro-Simulation
+    </h1>
+    <p contenteditable="true" style="font-size:21px;color:#cbd5e1;margin:24px 0 0 0;max-width:820px;line-height:1.5;">
+      A 100% static HTML/CSS/JS prototype combining a deterministic symbolic baseline, feedforward neural networks, real-time weight visualization, and genetic neuro-evolution directly in the browser.
+    </p>
+    <p contenteditable="true" style="font-size:16px;color:#94a3b8;margin:20px 0 0 0;max-width:820px;line-height:1.5;">
+      This self-contained deck explains the state representation, architecture, training algorithm, prototype test scenarios, and limitations compared to Deep Reinforcement Learning (DQN / PPO).
+    </p>
+    <div style="width:64px;height:4px;background:#f59e0b;margin:36px 0 0 0;"></div>
+  </div><div class="slide-container" id="slide2" style="width:1280px;height:720px;padding:48px 64px;box-sizing:border-box;overflow:hidden;
+           background:#f8fafc;display:flex;flex-direction:column;">
+    <h2 class="slide-title" contenteditable="true" style="font-size:32px;font-weight:700;color:#111827;margin:0 0 24px 0;line-height:1.2;">
+      1. The Problem: 4 Normalized State Inputs
+    </h2>
+    <div class="content-area" style="flex-grow:1;display:flex;gap:44px;align-items:center;">
+      <div style="flex:1.05 1 0;display:flex;flex-direction:column;gap:18px;">
+        <p contenteditable="true" style="font-size:19px;color:#334155;line-height:1.5;">
+          At every physics tick, the agent faces a binary decision: <b>flap</b> (<span class="mono">output &gt; 0.5</span>) to counter gravity, or <b>wait</b> and fall. Instead of noisy raw pixels, the network receives 4 relative geometric features targeting the next upcoming pipe.
+        </p>
+        <ul style="list-style:none;display:flex;flex-direction:column;gap:12px;font-size:18px;color:#111827;line-height:1.4;">
+          <li contenteditable="true"><b class="mono" style="color:#2563eb;">dx</b> : Horizontal distance to the next pipe. Measures decision urgency.</li>
+          <li contenteditable="true"><b class="mono" style="color:#2563eb;">dy_top</b> : Vertical offset to the upper pipe edge. Prevents ceiling hits.</li>
+          <li contenteditable="true"><b class="mono" style="color:#2563eb;">dy_bottom</b> : Vertical offset to the lower pipe edge. Triggers timely jumps.</li>
+          <li contenteditable="true"><b class="mono" style="color:#2563eb;">bird_vy</b> : Normalized vertical velocity. Captures inertia and fall speed.</li>
+        </ul>
+      </div>
+      <div style="flex:0.95 1 0;display:flex;flex-direction:column;gap:16px;background:#ffffff;border:1px solid #cbd5e1;border-radius:12px;padding:30px;">
+        <p contenteditable="true" class="mono" style="font-size:14px;color:#64748b;text-transform:uppercase;">
+          Input Vector at Tick t
+        </p>
+        <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e2e8f0;padding-bottom:12px;">
+          <span class="mono" style="font-size:18px;font-weight:700;color:#111827;">dx</span>
+          <span class="mono" style="font-size:17px;color:#2563eb;">(pipe_x - bird_x) / W</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e2e8f0;padding-bottom:12px;">
+          <span class="mono" style="font-size:18px;font-weight:700;color:#111827;">dy_top</span>
+          <span class="mono" style="font-size:17px;color:#2563eb;">(gapTop - bird_y) / H</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e2e8f0;padding-bottom:12px;">
+          <span class="mono" style="font-size:18px;font-weight:700;color:#111827;">dy_bottom</span>
+          <span class="mono" style="font-size:17px;color:#2563eb;">(gapBottom - bird_y) / H</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:8px;">
+          <span class="mono" style="font-size:18px;font-weight:700;color:#111827;">bird_vy</span>
+          <span class="mono" style="font-size:17px;color:#f59e0b;">clamp(vy / maxVy, -1, 1)</span>
+        </div>
+        <p contenteditable="true" style="font-size:15px;color:#64748b;line-height:1.4;border-top:1px solid #e2e8f0;padding-top:12px;">
+          Using relative deltas instead of absolute coordinates makes the policy generalize across pipe heights and dramatically reduces training time.
+        </p>
+      </div>
+    </div>
+  </div><div class="slide-container" id="slide3" style="width:1280px;height:720px;padding:48px 64px;box-sizing:border-box;overflow:hidden;
+           background:#f8fafc;display:flex;flex-direction:column;">
+    <h2 class="slide-title" contenteditable="true" style="font-size:32px;font-weight:700;color:#111827;margin:0 0 24px 0;line-height:1.2;">
+      2. Symbolic AI Baseline vs. Neuro-Evolution
+    </h2>
+    <div class="content-area" style="flex-grow:1;display:flex;gap:40px;align-items:stretch;">
+      <div style="flex:1 1 0;background:#ffffff;border:1px solid #cbd5e1;border-radius:12px;padding:34px;display:flex;flex-direction:column;justify-content:center;">
+        <p contenteditable="true" class="mono" style="font-size:14px;font-weight:700;color:#2563eb;margin:0 0 10px 0;">
+          SYMBOLIC APPROACH
+        </p>
+        <h3 contenteditable="true" style="font-size:24px;color:#111827;margin:0 0 14px 0;">
+          Deterministic Model [4, 2, 1]
+        </h3>
+        <p contenteditable="true" style="font-size:17px;color:#475569;line-height:1.5;margin:0 0 18px 0;">
+          Encodes explicit human-designed threshold rules (e.g., jumping when the bird drops near the bottom pipe edge) directly into fixed weights so it can be inspected in the exact same visualizer.
+        </p>
+        <ul style="list-style:none;display:flex;flex-direction:column;gap:12px;font-size:18px;color:#334155;">
+          <li contenteditable="true"><i class="fa-solid fa-check" style="color:#2563eb;margin-right:10px;"></i>Zero training required; instant sanity-check baseline.</li>
+          <li contenteditable="true"><i class="fa-solid fa-check" style="color:#2563eb;margin-right:10px;"></i>100% interpretable decision boundaries.</li>
+          <li contenteditable="true"><i class="fa-solid fa-minus" style="color:#64748b;margin-right:10px;"></i>Brittle when gravity, gap size, or speed changes.</li>
+        </ul>
+      </div>
+      <div style="flex:1 1 0;background:#ffffff;border:1px solid #cbd5e1;border-radius:12px;padding:34px;display:flex;flex-direction:column;justify-content:center;">
+        <p contenteditable="true" class="mono" style="font-size:14px;font-weight:700;color:#f59e0b;margin:0 0 10px 0;">
+          NEURO-EVOLUTION
+        </p>
+        <h3 contenteditable="true" style="font-size:24px;color:#111827;margin:0 0 14px 0;">
+          Evolved Model [4, 6, 1]
+        </h3>
+        <p contenteditable="true" style="font-size:17px;color:#475569;line-height:1.5;margin:0 0 18px 0;">
+          Discovers non-linear combinations of pipe distance, gap alignment, and vertical velocity automatically by simulating hundreds of agents in parallel across generations.
+        </p>
+        <ul style="list-style:none;display:flex;flex-direction:column;gap:12px;font-size:18px;color:#334155;">
+          <li contenteditable="true"><i class="fa-solid fa-check" style="color:#f59e0b;margin-right:10px;"></i>Adapts smoothly to physics and edge cases.</li>
+          <li contenteditable="true"><i class="fa-solid fa-check" style="color:#f59e0b;margin-right:10px;"></i>Can start from a symbolic seed and improve it.</li>
+          <li contenteditable="true"><i class="fa-solid fa-check" style="color:#f59e0b;margin-right:10px;"></i>Exportable and editable as plain <span class="mono">.txt</span> files.</li>
+        </ul>
+      </div>
+    </div>
+  </div><div class="slide-container" id="slide4" style="width:1280px;height:720px;padding:48px 64px;box-sizing:border-box;overflow:hidden;
+           background:#f8fafc;display:flex;flex-direction:column;">
+    <h2 class="slide-title" contenteditable="true" style="font-size:32px;font-weight:700;color:#111827;margin:0 0 16px 0;line-height:1.2;">
+      3. Feedforward Architecture &amp; Serialization
+    </h2>
+    <p contenteditable="true" style="font-size:18px;color:#475569;margin:0 0 18px 0;max-width:1050px;line-height:1.45;">
+      Each bird runs a lightweight Multi-Layer Perceptron (MLP) implemented in vanilla JS with zero external libraries. Hidden neurons use <b>tanh</b> ([-1, 1] centered activations), while the single output neuron uses <b>sigmoid</b> ([0, 1] jump probability).
+    </p>
+    <div id="chart-container" class="chart" style="flex-grow:1;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:16px;">
+      <svg width="860" height="300" viewBox="0 0 860 300" style="display:block;">
+        <g stroke="#94a3b8" stroke-width="1.5" opacity="0.6">
+          <line x1="160" y1="55" x2="430" y2="30"></line>
+          <line x1="160" y1="55" x2="430" y2="78"></line>
+          <line x1="160" y1="55" x2="430" y2="126"></line>
+          <line x1="160" y1="118" x2="430" y2="78"></line>
+          <line x1="160" y1="118" x2="430" y2="126"></line>
+          <line x1="160" y1="118" x2="430" y2="174"></line>
+          <line x1="160" y1="181" x2="430" y2="126"></line>
+          <line x1="160" y1="181" x2="430" y2="174"></line>
+          <line x1="160" y1="181" x2="430" y2="222"></line>
+          <line x1="160" y1="244" x2="430" y2="174"></line>
+          <line x1="160" y1="244" x2="430" y2="222"></line>
+          <line x1="160" y1="244" x2="430" y2="270"></line>
+        </g>
+        <g stroke="#2563eb" stroke-width="2" opacity="0.75">
+          <line x1="430" y1="30" x2="700" y2="150"></line>
+          <line x1="430" y1="78" x2="700" y2="150"></line>
+          <line x1="430" y1="126" x2="700" y2="150"></line>
+          <line x1="430" y1="174" x2="700" y2="150"></line>
+          <line x1="430" y1="222" x2="700" y2="150"></line>
+          <line x1="430" y1="270" x2="700" y2="150"></line>
+        </g>
+        <circle cx="160" cy="55" r="18" fill="#1e293b"></circle>
+        <circle cx="160" cy="118" r="18" fill="#1e293b"></circle>
+        <circle cx="160" cy="181" r="18" fill="#1e293b"></circle>
+        <circle cx="160" cy="244" r="18" fill="#1e293b"></circle>
+        <circle cx="430" cy="30" r="18" fill="#2563eb"></circle>
+        <circle cx="430" cy="78" r="18" fill="#2563eb"></circle>
+        <circle cx="430" cy="126" r="18" fill="#2563eb"></circle>
+        <circle cx="430" cy="174" r="18" fill="#2563eb"></circle>
+        <circle cx="430" cy="222" r="18" fill="#2563eb"></circle>
+        <circle cx="430" cy="270" r="18" fill="#2563eb"></circle>
+        <circle cx="700" cy="150" r="22" fill="#f59e0b"></circle>
+      </svg>
+      <div style="display:flex;justify-content:space-between;width:760px;font-size:18px;font-weight:700;color:#111827;">
+        <span contenteditable="true">Inputs (4 features)</span>
+        <span contenteditable="true">Hidden Layer (6 · tanh)</span>
+        <span contenteditable="true">Output (1 · sigmoid &gt; 0.5)</span>
+      </div>
+      <div style="background:#ffffff;border:1px solid #cbd5e1;border-radius:10px;padding:14px 24px;margin-top:8px;max-width:960px;">
+        <p contenteditable="true" class="mono" style="font-size:14px;color:#334155;text-align:center;">
+          <b># FLAPPY_NN_V1</b> — Human-readable UTF-8 .txt format validating <span style="color:#2563eb;">TOPOLOGY</span>, weight matrices <span style="color:#2563eb;">Wk</span>, and biases <span style="color:#2563eb;">Bk</span> for easy import/export and real-time Canvas inspection.
+        </p>
+      </div>
+    </div>
+  </div><div class="slide-container" id="slide5" style="width:1280px;height:720px;padding:48px 64px;box-sizing:border-box;overflow:hidden;
+           background:#f8fafc;display:flex;flex-direction:column;">
+    <h2 class="slide-title" contenteditable="true" style="font-size:32px;font-weight:700;color:#111827;margin:0 0 18px 0;line-height:1.2;">
+      4. Learning Loop: Genetic Evolution (Gₙ → Gₙ₊₁)
+    </h2>
+    <p contenteditable="true" style="font-size:19px;color:#475569;margin:0 0 28px 0;line-height:1.45;max-width:1050px;">
+      Once all birds in generation Gₙ collide with a pipe or the ground, the simulator computes each bird&#39;s fitness and constructs generation Gₙ₊₁ in four deterministic steps:
+    </p>
+    <div class="content-area" style="flex-grow:1;display:flex;gap:22px;align-items:stretch;">
+      <div style="background:#ffffff;border:1px solid #cbd5e1;border-radius:12px;padding:26px;flex:1 1 0;display:flex;flex-direction:column;justify-content:center;">
+        <p contenteditable="true" class="mono" style="font-size:14px;font-weight:700;color:#2563eb;margin:0 0 10px 0;">01 · FITNESS</p>
+        <h3 contenteditable="true" style="font-size:21px;color:#111827;margin:0 0 10px 0;">Guided Score</h3>
+        <p contenteditable="true" style="font-size:17px;color:#475569;line-height:1.45;margin:0;">
+          <span class="mono">max(1, ticks + 500×pipes − ΔY)</span>. Subtracting vertical distance ΔY guides early generations directly toward the pipe gap.
+        </p>
+      </div>
+      <div style="background:#ffffff;border:1px solid #cbd5e1;border-radius:12px;padding:26px;flex:1 1 0;display:flex;flex-direction:column;justify-content:center;">
+        <p contenteditable="true" class="mono" style="font-size:14px;font-weight:700;color:#2563eb;margin:0 0 10px 0;">02 · ELITISM</p>
+        <h3 contenteditable="true" style="font-size:21px;color:#111827;margin:0 0 10px 0;">Descending Sort</h3>
+        <p contenteditable="true" style="font-size:17px;color:#475569;line-height:1.45;margin:0;">
+          The top E% birds (default 5%) are copied unchanged to the start of Gₙ₊₁ so the best performance never regresses.
+        </p>
+      </div>
+      <div style="background:#ffffff;border:1px solid #cbd5e1;border-radius:12px;padding:26px;flex:1 1 0;display:flex;flex-direction:column;justify-content:center;">
+        <p contenteditable="true" class="mono" style="font-size:14px;font-weight:700;color:#2563eb;margin:0 0 10px 0;">03 · CROSSOVER</p>
+        <h3 contenteditable="true" style="font-size:21px;color:#111827;margin:0 0 10px 0;">Fitness² Selection</h3>
+        <p contenteditable="true" style="font-size:17px;color:#475569;line-height:1.45;margin:0;">
+          Parents are sampled from the top pool weighted by fitness². Each weight is inherited 50/50 (80% crossover rate).
+        </p>
+      </div>
+      <div style="background:#ffffff;border:1px solid #cbd5e1;border-radius:12px;padding:26px;flex:1 1 0;display:flex;flex-direction:column;justify-content:center;">
+        <p contenteditable="true" class="mono" style="font-size:14px;font-weight:700;color:#f59e0b;margin:0 0 10px 0;">04 · MUTATION</p>
+        <h3 contenteditable="true" style="font-size:21px;color:#111827;margin:0 0 10px 0;">Gaussian Noise</h3>
+        <p contenteditable="true" style="font-size:17px;color:#475569;line-height:1.45;margin:0;">
+          Applies Box-Muller normal noise scaled by mutation power, 5% random resets in [-1, 1], and clamps weights to [-2, 2].
+        </p>
+      </div>
+    </div>
+  </div><div class="slide-container" id="slide6" style="width:1280px;height:720px;padding:48px 64px;box-sizing:border-box;overflow:hidden;
+           background:#f8fafc;display:flex;flex-direction:column;">
+    <h2 class="slide-title" contenteditable="true" style="font-size:32px;font-weight:700;color:#111827;margin:0 0 18px 0;line-height:1.2;">
+      5. Prototype &amp; Evaluation Scenarios
+    </h2>
+    <p contenteditable="true" style="font-size:19px;color:#475569;margin:0 0 28px 0;line-height:1.45;max-width:1050px;">
+      The static web prototype separates game physics, neural math, serialization, and UI into ES modules, allowing reproducible evaluation across multiple test conditions:
+    </p>
+    <div class="content-area" style="flex-grow:1;display:flex;gap:28px;align-items:stretch;width:100%;">
+      <div style="background:#ffffff;border:1px solid #cbd5e1;border-radius:12px;padding:30px;flex:1 1 0;display:flex;flex-direction:column;justify-content:center;">
+        <i class="fa-solid fa-gamepad" style="font-size:28px;color:#2563eb;margin-bottom:14px;"></i>
+        <h3 contenteditable="true" style="font-size:22px;color:#111827;margin:0 0 10px 0;">3 Interactive Modes</h3>
+        <p contenteditable="true" style="font-size:17px;color:#475569;line-height:1.5;margin:0;">
+          <b>Human player</b> establishes a manual baseline; <b>AI model(s)</b> runs checked networks side-by-side (e.g., deterministic vs. evolved); <b>Training mode</b> spawns up to 1,000 birds and ranks them upon game over.
+        </p>
+      </div>
+      <div style="background:#ffffff;border:1px solid #cbd5e1;border-radius:12px;padding:30px;flex:1 1 0;display:flex;flex-direction:column;justify-content:center;">
+        <i class="fa-solid fa-gauge-high" style="font-size:28px;color:#f59e0b;margin-bottom:14px;"></i>
+        <h3 contenteditable="true" style="font-size:22px;color:#111827;margin:0 0 10px 0;">Simulation Speeds</h3>
+        <p contenteditable="true" style="font-size:17px;color:#475569;line-height:1.5;margin:0;">
+          Supports <b>Stop</b>, <b>Slow (0.5×)</b> for visual inspection of flap decisions, <b>Normal (1×)</b>, <b>Fast (4×)</b>, and <b>Max PC</b> which executes synchronous physics ticks per frame without blocking UI controls.
+        </p>
+      </div>
+      <div style="background:#ffffff;border:1px solid #cbd5e1;border-radius:12px;padding:30px;flex:1 1 0;display:flex;flex-direction:column;justify-content:center;">
+        <i class="fa-solid fa-sliders" style="font-size:28px;color:#2563eb;margin-bottom:14px;"></i>
+        <h3 contenteditable="true" style="font-size:22px;color:#111827;margin:0 0 10px 0;">Hyperparameter Tests</h3>
+        <p contenteditable="true" style="font-size:17px;color:#475569;line-height:1.5;margin:0;">
+          Live sliders tune population size (50–1000), elitism (1–20%), mutation rate (1–50%), and power (0.05–1.00). Winning birds can be clicked, exported to <span class="mono">.txt</span>, or added directly to the models list.
+        </p>
+      </div>
+    </div>
+  </div><div class="slide-container" id="slide7" style="width:1280px;height:720px;padding:64px 80px;box-sizing:border-box;overflow:hidden;
+           background:#111827;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;">
+    <p contenteditable="true" class="mono" style="font-size:15px;font-weight:700;color:#f59e0b;margin:0 0 16px 0;">
+      LIMITATIONS &amp; FUTURE WORK
+    </p>
+    <h2 contenteditable="true" style="font-size:44px;font-weight:700;color:#f9fafb;margin:0 0 24px 0;max-width:880px;line-height:1.15;">
+      From Neuro-Evolution to Deep RL
+    </h2>
+    <div style="display:flex;gap:32px;max-width:980px;text-align:left;margin:0 0 36px 0;">
+      <div style="flex:1 1 0;background:#1f2937;border:1px solid #374151;border-radius:12px;padding:24px;">
+        <h3 contenteditable="true" style="font-size:18px;color:#60a5fa;margin:0 0 8px 0;">Current Contributions</h3>
+        <p contenteditable="true" style="font-size:16px;color:#d1d5db;line-height:1.5;margin:0;">
+          Full transparency with inspectable weights, portable <span class="mono">.txt</span> serialization, zero black-box frameworks, and fast in-browser evolution starting from a symbolic baseline.
+        </p>
+      </div>
+      <div style="flex:1 1 0;background:#1f2937;border:1px solid #374151;border-radius:12px;padding:24px;">
+        <h3 contenteditable="true" style="font-size:18px;color:#fbbf24;margin:0 0 8px 0;">Key Limitations &amp; Next Step</h3>
+        <p contenteditable="true" style="font-size:16px;color:#d1d5db;line-height:1.5;margin:0;">
+          Genetic evolution lacks temporal credit assignment (no backpropagation or replay buffer) and depends on shaped fitness (ΔY). Next step: train a <b>DQN</b> or <b>PPO</b> agent with value estimation and GAE.
+        </p>
+      </div>
+    </div>
+    <div style="width:64px;height:4px;background:#2563eb;"></div>
+  </div></div></div><script>/**
+ * Fetches an image blob using a method that attempts to bypass CORS issues
+ * by adding 'alr=yes' to the URL and following redirects.
+ * @param {string} urlString
+ * @return {!Promise<!Blob>}
+ */
+async function fetchFifeImageBlobUsingAlr(urlString) {
+  if (urlString.startsWith('blob:') || urlString.startsWith('data:')) {
+    throw new Error('Input URL is already a blob or data URL.');
+  }
+  let url = new URL(urlString, window.location.href);
+  url.searchParams.set('alr', 'yes');
+  for (let i = 0; i < 5; i++) {
+    const response = await fetch(url.toString(), {credentials: 'include'});
+    if (!response.ok) {
+      throw new Error(`Fetch received not OK response: ${response.status}`);
+    }
+    if (!response.headers.get('content-type')?.startsWith('text/plain')) {
+      const blob = await response.blob();
+      if (blob.size > 0 && blob.type.startsWith('image/')) {
+        return blob;
+      }
+      throw new Error('Fetched blob is not a valid image.');
+    }
+    url = new URL(await response.text());
+  }
+  throw new Error('Exceeded maximum number of redirects.');
+}
+
+/**
+ * Updates image sources using ALR.
+ * @return {!Promise<void>}
+ */
+async function updateImageSourcesUsingAlr() {
+  // Use Promise.all to handle all updates concurrently for better performance.
+  await Promise.all(
+      Array.from(document.querySelectorAll('img'), async (img) => {
+        // Only proceed if the img tag has a valid 'src' attribute with a
+        // googleusercontent URL.
+        if (img.src && img.src.includes('googleusercontent')) {
+          try {
+            const blob = await fetchFifeImageBlobUsingAlr(img.src);
+            // Create a new URL from the Blob and set it as the image's source.
+            img.src = URL.createObjectURL(blob);
+          } catch (error) {
+            // Do nothing.
+          }
+        }
+      }));
+}
+
+/**
+ * Updates background images using ALR.
+ * @return {!Promise<void>}
+ */
+async function updateBackgroundImagesUsingAlr() {
+  // Find all elements with a googleusercontent background image.
+  const elementsToProcess =
+      document.querySelectorAll('[style*="googleusercontent"]');
+  const urlRegex = /url\((['"]?)(https?:\/\/.*?googleusercontent.*?)\1\)/;
+
+  await Promise.all(Array.from(elementsToProcess, async (element) => {
+    const backgroundImage = element.style.backgroundImage;
+    const match = backgroundImage.match(urlRegex);
+
+    if (match && match[2]) {
+      const originalUrl = match[2];
+      try {
+        const blob = await fetchFifeImageBlobUsingAlr(originalUrl);
+        const blobUrl = URL.createObjectURL(blob);
+
+        // Directly update the element's style property.
+        element.style.backgroundImage =
+            backgroundImage.replace(originalUrl, blobUrl);
+      } catch (error) {
+        // Do nothing.
+      }
+    }
+  }));
+}
+
+// --- SLIDESHOW LOGIC ---
+/**
+ * Initializes the slideshow UI logic.
+ */
+function initializeSlideshowUi() {
+  const slides = document.querySelectorAll('.slide-container');
+  const prevButton = document.getElementById('prev-slide');
+  const nextButton = document.getElementById('next-slide');
+  const slideCounter = document.getElementById('slide-counter');
+  let currentSlide = 0;
+
+  function updateUi() {
+    slides.forEach((slide, index) => {
+      slide.classList.toggle('active', index === currentSlide);
+    });
+    prevButton.disabled = currentSlide === 0;
+    nextButton.disabled = currentSlide === slides.length - 1;
+    slideCounter.textContent = slideCounter.dataset.format === 'compact'
+        ? `${currentSlide + 1} of ${slides.length}`
+        : `Slide ${currentSlide + 1} of ${slides.length}`;
+  }
+
+  function showNextSlide() {
+    if (currentSlide < slides.length - 1) {
+      currentSlide++;
+      updateUi();
+    }
+  }
+
+  function showPrevSlide() {
+    if (currentSlide > 0) {
+      currentSlide--;
+      updateUi();
+    }
+  }
+
+  nextButton.addEventListener('click', showNextSlide);
+  prevButton.addEventListener('click', showPrevSlide);
+  document.addEventListener('keydown', (e) => {
+    // Don't intercept arrow keys when the user is editing text.
+    const el = e.target;
+    if (el.isContentEditable || el.tagName === 'INPUT' ||
+        el.tagName === 'TEXTAREA') {
+      return;
+    }
+    if (e.key === 'ArrowRight') {
+      showNextSlide();
+    } else if (e.key === 'ArrowLeft') {
+      showPrevSlide();
+    }
+  });
+
+  const themeToggleBtn = document.getElementById('theme-toggle');
+  const darkIcon = document.getElementById('theme-toggle-dark-icon');
+  const lightIcon = document.getElementById('theme-toggle-light-icon');
+  const htmlEl = document.documentElement;
+
+  function setTheme(isDark) {
+    htmlEl.classList.toggle('dark', isDark);
+    darkIcon.classList.toggle('hidden', isDark);
+    lightIcon.classList.toggle('hidden', !isDark);
+    localStorage.setItem('color-theme', isDark ? 'dark' : 'light');
+  }
+  const isDarkMode = localStorage.getItem('color-theme') === 'dark' ||
+      (!('color-theme' in localStorage) &&
+       window.matchMedia('(prefers-color-scheme: dark)').matches);
+  setTheme(isDarkMode);
+  themeToggleBtn.addEventListener(
+      'click', () => setTheme(!htmlEl.classList.contains('dark')));
+
+  function updateScale() {
+    const baseWidth = 1280;
+    const baseHeight = 720;
+    const slideshowWrapper = document.getElementById('slideshow-wrapper');
+    const slideshowHolder = document.getElementById('slideshow-holder');
+
+    // Subtract padding to get the actual content area dimensions.
+    const holderStyle = getComputedStyle(slideshowHolder);
+    const paddingX = parseFloat(holderStyle.paddingLeft) +
+        parseFloat(holderStyle.paddingRight);
+    const paddingY = parseFloat(holderStyle.paddingTop) +
+        parseFloat(holderStyle.paddingBottom);
+    const availableWidth = slideshowHolder.clientWidth - paddingX;
+    const availableHeight = slideshowHolder.clientHeight - paddingY;
+
+    // Calculate the scale ratio based on both width and height.
+    const scaleX = availableWidth / baseWidth;
+    const scaleY = availableHeight / baseHeight;
+
+    // Use the smaller of the two ratios to ensure it fits.
+    const finalScale = Math.min(scaleX, scaleY);
+
+    // CSS zoom scales both visual appearance and layout box size,
+    // unlike transform:scale() which only affects visual rendering.
+    slideshowWrapper.style.zoom = finalScale;
+  }
+
+  updateUi();
+  updateScale();
+  window.addEventListener('resize', updateScale);
+}
+
+document.addEventListener('DOMContentLoaded', async function() {
+  await Promise.all(
+      [updateImageSourcesUsingAlr(), updateBackgroundImagesUsingAlr()]);
+  initializeSlideshowUi();
+});
+</script></body></html>
