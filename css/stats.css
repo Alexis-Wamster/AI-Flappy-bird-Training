@@ -1,0 +1,26 @@
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+
+.stat-item {
+  background: #141920;
+  border: 1px solid #2d3542;
+  border-radius: 6px;
+  padding: 10px;
+}
+
+.stat-item dt {
+  font-size: 0.75rem;
+  color: #9aa7b8;
+  margin-bottom: 4px;
+}
+
+.stat-item dd {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}

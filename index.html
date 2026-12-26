@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Flappy Bird — Neuro-Simulation</title>
+  <link rel="stylesheet" href="css/layout.css" />
+  <link rel="stylesheet" href="css/game.css" />
+  <link rel="stylesheet" href="css/stats.css" />
+  <link rel="stylesheet" href="css/network-viz.css" />
+  <link rel="stylesheet" href="css/controls.css" />
+</head>
+<body>
+  <main class="app-grid">
+    <!-- Section 1: Game Screen -->
+    <section id="section-game" class="panel panel-game" aria-label="Game screen">
+      <h2 class="panel-title">Flappy Bird</h2>
+      <div class="game-canvas-wrap">
+        <canvas id="game-canvas" width="288" height="512"></canvas>
+      </div>
+    </section>
+
+    <!-- Section 2: Statistics -->
+    <section id="section-stats" class="panel panel-stats" aria-label="Statistics">
+      <h2 class="panel-title">Statistics</h2>
+      <dl class="stats-grid">
+        <div class="stat-item">
+          <dt>Best score</dt>
+          <dd id="stat-best-score">0</dd>
+        </div>
+        <div class="stat-item">
+          <dt>Current score</dt>
+          <dd id="stat-current-score">0</dd>
+        </div>
+        <div class="stat-item">
+          <dt>Birds alive</dt>
+          <dd id="stat-alive-count">0 / 0</dd>
+        </div>
+        <div class="stat-item">
+          <dt>Ticks</dt>
+          <dd id="stat-ticks">0</dd>
+        </div>
+      </dl>
+    </section>
+
+    <!-- Section 3: Neural Network Visualization -->
+    <section id="section-network" class="panel panel-network" aria-label="Neural network">
+      <div class="network-header">
+        <h2 class="panel-title">Neural network</h2>
+        <span id="network-target-label" class="network-target">None</span>
+      </div>
+      <canvas id="network-canvas" width="640" height="360"></canvas>
+    </section>
+
+    <!-- Section 4: Options and Controls -->
+    <section id="section-controls" class="panel panel-controls" aria-label="Options">
+      <h2 class="panel-title">Options</h2>
+
+      <div class="control-group">
+        <h3>Player mode</h3>
+        <label class="radio-row">
+          <input type="radio" name="player-mode" value="human" />
+          <span>Human player</span>
+        </label>
+        <label class="radio-row">
+          <input type="radio" name="player-mode" value="ai" checked />
+          <span>AI model(s)</span>
+        </label>
+        <label class="radio-row">
+          <input type="radio" name="player-mode" value="training" />
+          <span>Training mode</span>
+        </label>
+      </div>
+
+      <div class="control-group">
+        <h3>Models</h3>
+        <div class="action-row">
+          <button type="button" id="btn-import-model">Import (.txt)</button>
+          <input type="file" id="file-import-model" accept=".txt" hidden />
+          <button type="button" id="btn-random-model">Random (.txt)</button>
+        </div>
+        <ul id="models-list" class="item-list"></ul>
+      </div>
+
+      <div class="control-group">
+        <h3>Training</h3>
+        <label class="slider-row">
+          <span>Population size: <strong id="val-population">250</strong></span>
+          <input type="range" id="input-population" min="50" max="1000" step="10" value="250" />
+        </label>
+        <label class="slider-row">
+          <span>Elitism rate: <strong id="val-elitism">5%</strong></span>
+          <input type="range" id="input-elitism" min="1" max="20" step="1" value="5" />
+        </label>
+        <label class="slider-row">
+          <span>Mutation rate: <strong id="val-mutation-rate">10%</strong></span>
+          <input type="range" id="input-mutation-rate" min="1" max="50" step="1" value="10" />
+        </label>
+        <label class="slider-row">
+          <span>Mutation power: <strong id="val-mutation-power">0.20</strong></span>
+          <input type="range" id="input-mutation-power" min="0.05" max="1" step="0.05" value="0.2" />
+        </label>
+        <label class="field-row">
+          <span>Game speed</span>
+          <select id="select-speed">
+            <option value="stop">Stop</option>
+            <option value="slow">Slow (0.5x)</option>
+            <option value="normal" selected>Normal (1x)</option>
+            <option value="fast">Fast (4x)</option>
+            <option value="max">Max PC</option>
+          </select>
+        </label>
+        <button type="button" id="btn-next-generation" class="full-width-btn" disabled>
+          Next generation
+        </button>
+      </div>
+
+      <div class="control-group">
+        <h3>Generation birds</h3>
+        <ul id="birds-list" class="item-list birds-list"></ul>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
